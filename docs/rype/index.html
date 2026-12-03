@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RYpe: Human DNA Filtration</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..700,0..100&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="vendor/anime.umd.js"></script>
@@ -56,15 +57,16 @@
   button.linkish { font:inherit; border:0; background:none; color:var(--peel); text-decoration:underline; cursor:pointer; padding:0; }
   .quiet label.block { display:block; color:var(--ink); font-weight:500; margin-bottom:6px; }
   .file { display:flex; gap:8px; align-items:center; }
-  .file input[type=file] { flex:1; min-width:0; color:var(--soft); font-size:.9rem; }
-  input[type=file]::file-selector-button, .pick, button.secondary { font:inherit; font-weight:500; border:1px solid var(--rule); background:var(--paper); color:var(--ink); border-radius:999px; padding:7px 14px; cursor:pointer; }
-  input[type=file]::file-selector-button { margin-right:10px; }
+  /* Local index pickers: the native input is kept off screen (Safari draws a white document
+     icon beside its file name) and a label + text stand in for it. */
+  .file input[type=file], .drop input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .file .fname { flex:1; min-width:0; color:var(--soft); font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pick, button.secondary { font:inherit; font-weight:500; border:1px solid var(--rule); background:var(--paper); color:var(--ink); border-radius:999px; padding:7px 14px; cursor:pointer; }
   /* Reads: a drop zone that lists the chosen files as fruit chips. */
   .drop { border:1.5px dashed var(--rule); background:var(--paper); border-radius:16px; padding:16px 18px; transition:border-color .2s, background .2s; }
   .drop.over { border-color:var(--leaf); background:color-mix(in srgb, var(--leaf) 10%, var(--paper)); }
   .drop .picks { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
   .drop .hint { color:var(--soft); font-size:.95rem; }
-  .drop input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
   .chip { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--rule); background:var(--ground); border-radius:999px; padding:5px 6px 5px 12px; font-size:.95rem; max-width:100%; }
   .chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .chip small { color:var(--soft); }
@@ -94,12 +96,26 @@
   #barRow { max-width:380px; margin-top:4px; } /* sits under the funnel, flush with its width */
   .barRow .pct { font-variant-numeric:tabular-nums; color:var(--soft); font-size:.95rem; min-width:3.5em; }
   .quiet.off { opacity:.5; pointer-events:none; }
-  /* Consent: a native dialog, so focus, Escape and the backdrop come for free. */
-  dialog.consent { border:0; border-radius:20px; padding:28px 30px; max-width:min(480px, calc(100vw - 32px)); background:var(--paper); color:var(--ink); box-shadow:0 30px 80px -30px rgba(0,0,0,.5); }
-  dialog.consent::backdrop { background:color-mix(in srgb, #1e2816 55%, transparent); backdrop-filter:blur(3px); }
-  dialog.consent h2 { margin-bottom:12px; }
-  dialog.consent p { margin:0 0 12px; color:var(--soft); }
-  dialog.consent .actions { margin-top:20px; flex-wrap:wrap; }
+  /* Browser notice: a small card pinned to the top-right corner. Yellow (ripe) for a warning
+     the page can live with, red (bad) when RYpe cannot run here at all. */
+  .notice { position:fixed; top:16px; right:16px; z-index:20; max-width:360px; display:flex; gap:12px; align-items:flex-start; padding:14px 40px 14px 16px; border-radius:14px; background:var(--paper); color:var(--ink); border:1.5px solid var(--tone); box-shadow:0 14px 36px -14px rgba(0,0,0,.35); font-size:.95rem; line-height:1.4; animation:noticeIn .35s ease-out; }
+  .notice[data-level=warn] { --tone:var(--ripe); }
+  .notice[data-level=error] { --tone:var(--bad); }
+  .notice[data-level=warn] .icoError, .notice[data-level=error] .icoWarn { display:none; }
+  .notice svg { flex:none; width:24px; height:24px; color:var(--tone); }
+  .notice strong { display:block; margin-bottom:2px; }
+  .notice p { margin:0; color:var(--soft); }
+  .notice .close { position:absolute; top:8px; right:8px; width:28px; height:28px; border:0; border-radius:50%; background:transparent; color:var(--soft); font:inherit; font-size:1.25rem; line-height:1; cursor:pointer; }
+  .notice .close:hover { background:color-mix(in srgb, var(--tone) 20%, transparent); color:var(--ink); }
+  @keyframes noticeIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+  @media (max-width:600px) { .notice { left:16px; right:16px; max-width:none; } }
+  @media (prefers-reduced-motion: reduce) { .notice { animation:none; } }
+  /* Consent: an inline card in the Index step, so a visitor can look around (or run the
+     example) before agreeing to any download. */
+  .consent { margin-top:12px; border:1.5px solid var(--ripe); background:var(--paper); border-radius:16px; padding:18px 20px 20px; }
+  .consent h3 { font-family:"Fraunces", Georgia, serif; font-variation-settings:"SOFT" 60, "opsz" 36; font-weight:600; font-size:1.15rem; line-height:1.25; margin:0 0 8px; letter-spacing:-.01em; }
+  .consent p { margin:0 0 10px; color:var(--soft); }
+  .consent .actions { margin-top:14px; flex-wrap:wrap; }
   /* Progress: a double helix unfurling from a peeled banana (see helixBar). Drawn at 440x48 and scaled uniformly. */
   .helix { display:block; width:100%; max-width:440px; height:auto; flex:1; min-width:0; }
   #barRow .helix { max-width:320px; }
@@ -128,27 +144,43 @@
     <div class="mark">RYpe: Human DNA Filtration</div>
     <div class="hero-body"><div>
     <h1>RYpen your reads.</h1>
-    <p class="lede">Drop a FASTQ and this tab picks the human reads out of it. The human index downloads once and stays in this browser; <b>your reads never leave your computer.</b></p>
+    <p class="lede">Drop a FASTQ and this tab picks the human reads out of it. The human index downloads once and stays in this browser if you let it; <b>your reads never leave your computer.</b></p>
     </div><img class="hero-logo" src="logo.png" alt="A peeled banana with a strand of DNA rising from it"></div>
   </div>
 </header>
 <main>
 
+  <aside id="browserNotice" class="notice" role="alert" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path class="icoWarn" d="M12 3 2.5 20h19L12 3z"/><circle class="icoError" cx="12" cy="12" r="9.5"/>
+      <path d="M12 9v5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>
+    </svg>
+    <div><strong id="noticeTitle"></strong><p id="noticeText"></p></div>
+    <button class="close" id="noticeClose" aria-label="Dismiss">&times;</button>
+  </aside>
   <ol class="stem">
     <li class="step" id="stepIndex" data-state="waiting">
       <svg class="fruit" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10"/><path class="stalk" d="M13 4v-3"/></svg>
       <h2>Index</h2>
       <p id="idxStatus" class="status">Loading the human index…</p>
       <div id="idxBarRow" class="barRow" hidden><svg id="idxBar" class="helix" role="progressbar" aria-label="Index download"></svg><span id="idxPct" class="pct">0%</span><button id="idxStop" class="linkish">Stop download</button></div>
+      <section id="consent" class="consent" hidden aria-labelledby="consentTitle">
+        <h3 id="consentTitle">Keep the human index in this browser?</h3>
+        <p>RYpe needs an index of the human pangenome, about 1.8 GB. Downloading it once into this browser's private storage means every run starts right away. For short reads, a 9 GB minimap2 index is downloaded the same way during your first run.</p>
+        <p>Nothing is uploaded, and you can remove the stored files at any time with the Remove link under Index.</p>
+        <p>If you would rather store nothing, RYpe streams the index from the server on every run, which is much slower.</p>
+        <div class="actions"><button id="consentYes" class="primary">Download and keep it</button><button id="consentNo" class="secondary">Stream it each time</button></div>
+      </section>
       <p id="idxNote" class="quiet" hidden style="margin-top:6px"><span id="idxNoteText"></span> <button id="idxNoteBtn" class="linkish"></button></p>
+      <p id="exampleRow" class="quiet" style="margin-top:10px">Just looking? <button id="tryExample" class="linkish">Try the example</button>.</p>
       <p id="cacheRow" class="quiet" hidden style="margin-top:6px">Stored in this browser: <span id="cacheBytes"></span>. <button id="clearCache" class="linkish">Remove</button></p>
       <details class="quiet" id="localDetails">
         <summary><input id="useLocal" type="checkbox" aria-label="Use a local index instead"> Use a local index instead <a class="aside" href="https://ftp.microbio.me/pub/rype/host-filter/v1/" target="_blank" rel="noopener" onclick="event.stopPropagation()">Download manually here</a></summary>
         <div id="srcLocal" hidden>
           <div class="field"><label class="block" for="idx">RYpe index folder (.ryxdi)</label>
-            <div class="file"><input id="idx" type="file" webkitdirectory directory multiple><button class="clear" data-clear="idx" title="Clear index" aria-label="Clear index">×</button></div></div>
+            <div class="file"><input id="idx" type="file" webkitdirectory directory multiple><label class="pick" for="idx">Choose folder</label><span class="fname" id="idxName"></span><button class="clear" data-clear="idx" title="Clear index" aria-label="Clear index">×</button></div></div>
           <div class="field"><label class="block" for="mmFiles">minimap2 index for short reads: the .mmi and its .parts.json (optional)</label>
-            <div class="file"><input id="mmFiles" type="file" multiple accept=".mmi,.json"><button class="clear" data-clear="mmFiles" title="Clear minimap2 index" aria-label="Clear minimap2 index">×</button></div></div>
+            <div class="file"><input id="mmFiles" type="file" multiple accept=".mmi,.json"><label class="pick" for="mmFiles">Choose files</label><span class="fname" id="mmFilesName"></span><button class="clear" data-clear="mmFiles" title="Clear minimap2 index" aria-label="Clear minimap2 index">×</button></div></div>
         </div>
       </details>
     </li>
@@ -203,13 +235,6 @@
 
   <footer class="quiet">RYpe is open source: <a href="https://github.com/the-miint/rype-web">source code</a> and <a href="THIRD_PARTY_LICENSES.txt">third-party licenses</a>.</footer>
 
-  <dialog id="consent" class="consent" aria-labelledby="consentTitle">
-    <h2 id="consentTitle">Keep the human index in this browser?</h2>
-    <p>RYpe needs an index of the human pangenome, about 1.8 GB. Downloading it once into this browser's private storage means every run starts right away. For short reads, a 9 GB minimap2 index is downloaded the same way during your first run.</p>
-    <p>Nothing is uploaded, and you can remove the stored files at any time with the Remove link under Index.</p>
-    <p>If you would rather store nothing, RYpe streams the index from the server on every run, which is much slower.</p>
-    <div class="actions"><button id="consentYes" class="primary">Download and keep it</button><button id="consentNo" class="secondary">Stream it each time</button></div>
-  </dialog>
 </main>
 
 <script>
@@ -227,6 +252,48 @@ function spawnWorker() {
   worker.onmessage = onWorkerMessage;
 }
 spawnWorker();
+// How much wasm heap one worker may grow to (probe_worker.js). Chrome allows the 4 GB
+// wasm32 maximum; Safari may allow less, which showed up as rype trapping on heap growth.
+// ?heapGB= stands in for the probe (tests, and to try a smaller limit by hand).
+const GIB = 2 ** 30, MM_PART_HEAP = 3 * GIB; // a CHM13 part needs up to ~2.8 GiB loaded
+let heapBytes = 4 * GIB, simd = true;
+const heapProbe = new Promise((resolve) => {
+  const assume = (bytes = 4 * GIB) => ({ bytes, syncAccess: true, simd: true }); // no answer: assume a capable browser rather than block it
+  const q = parseFloat(qs.get('heapGB')); if (q > 0) return resolve(assume(q * GIB));
+  const w = new Worker('probe_worker.js?v=' + Date.now()), done = (m) => { w.terminate(); resolve(m); };
+  w.onmessage = (e) => done(e.data); w.onerror = () => done(assume()); setTimeout(() => done(assume()), 15000);
+}).then((m) => {
+  heapBytes = m.bytes; simd = m.simd; window.__heapBytes = m.bytes;
+  dev(`heap probe: ${(m.bytes / GIB).toFixed(1)} GiB per worker` + (m.bytes < MM_PART_HEAP ? '; minimap2 pass disabled' : '') + (m.simd ? '' : '; no wasm SIMD, minimap2 pass disabled'));
+  if (!m.syncAccess) blockBrowser('its workers cannot open files in private storage (OPFS synchronous access handles).');
+  updatePlan(); return m.bytes;
+});
+const mmFits = () => heapBytes >= MM_PART_HEAP && simd;
+// Browser check. Hard requirements (the page cannot work): WebAssembly, OPFS, and sync
+// access handles in workers (reported by the probe). Everything else degrades: no wasm SIMD
+// or a heap under 3 GiB drops the minimap2 pass; no navigator.deviceMemory means one worker
+// per pass (memoryGB), which is noted because it is the difference between Chrome and the
+// rest. Blocking hides the index choices and keeps RYpen off; the message names browsers
+// known to work.
+let browserBlocked = false;
+const BROWSERS_OK = 'Current desktop Chrome, Edge, Safari and Firefox work.';
+function blockBrowser(reason) { // reason: the clause after "This browser cannot run RYpe:", starting lowercase
+  if (browserBlocked) return; // the first reason found is the most specific one (no OPFS at all also fails the probe)
+  const why = `This browser cannot run RYpe: ${reason}`;
+  browserBlocked = true; indexReady = false; lastMount = null; window.__error = why;
+  worker.terminate(); // a mount may already be in flight; nothing it reports should reach the page
+  for (const id of ['consent', 'exampleRow', 'localDetails', 'idxNote', 'cacheRow', 'idxBarRow']) $(id).hidden = true;
+  setIdxStatus(`${why} ${BROWSERS_OK}`, true); updateRun();
+  notice('error', 'RYpe cannot run in this browser', `${reason[0].toUpperCase()}${reason.slice(1)} ${BROWSERS_OK}`);
+}
+function notice(level, title, text) {
+  const n = $('browserNotice'); n.dataset.level = level; $('noticeTitle').textContent = title; $('noticeText').textContent = text; n.hidden = false;
+}
+$('noticeClose').onclick = () => { $('browserNotice').hidden = true; };
+function checkBrowser() {
+  if (typeof WebAssembly !== 'object' || !navigator.storage?.getDirectory) return blockBrowser('it has no private file storage for web pages (OPFS), which RYpe needs for the index and the output.');
+  if (!navigator.deviceMemory) notice('warn', 'This browser will be slower', 'It does not report its memory, so RYpe uses one worker per pass and runs slower than in Chrome or Edge.');
+}
 let indexReady = false, running = false, mmUrlOverride = null, indexBuckets = 1, indexDownloading = false, downloadPct = 0; // mmUrlOverride: ?mmi= for the harness, a second pass without a bundle
 const fmt = (n) => n.toLocaleString();
 const fmtDur = (ms) => { const t = Math.round(ms / 1000); return t < 60 ? `${t} s` : t < 3600 ? `${Math.floor(t / 60)} min ${t % 60} s` : `${Math.floor(t / 3600)} h ${Math.floor(t % 3600 / 60)} min`; };
@@ -299,7 +366,8 @@ function setStep(id, state) {
   if (state === 'ready' && !still) anime.animate(el.querySelector('.fruit'), { scale: [1, 1.3, 1], duration: 550, ease: 'outBack' });
 }
 function updateRun() {
-  $('run').disabled = !r1() || running; $('run').hidden = running; $('cancel').hidden = !running; // enabled before the index is ready so a click can say why it has to wait
+  $('run').disabled = !r1() || running || !lastMount || browserBlocked; $('run').hidden = running; $('cancel').hidden = !running; // off until an index is chosen (download, stream, local, or the example); while one loads a click says why it has to wait
+  $('exampleRow').hidden = browserBlocked || !!lastMount?.example; // the link to the example is pointless while it is the mounted index
   setStep('stepReads', r1() ? 'ready' : 'waiting');
   if (!running) setStep('stepRun', indexReady && r1() ? 'ready' : 'waiting');
   updatePlan();
@@ -308,62 +376,99 @@ function setRunning(on) { running = on; updateRun(); bars.run.live(on); if (on) 
 
 function setIdxStatus(msg, err) { $('idxStatus').textContent = msg; $('idxStatus').classList.toggle('err', !!err); if (err) setStep('stepIndex', 'error'); }
 function setRunStatus(msg, err) { $('runStatus').textContent = msg; $('runStatus').classList.toggle('err', !!err); if (err) setStep('stepRun', 'error'); }
-function mountLocal(files) {
+function mountLocal(files, extra = {}) { // extra: more mount fields, e.g. { example: true }
   // A .ryxdi is flat apart from inverted/: map by basename so the same code
   // serves the folder picker (webkitRelativePath), drag-drop, and automation.
   const paths = files.map((f) => /^shard\.\d+\.parquet$/.test(f.name) ? 'inverted/' + f.name : f.name);
-  mount('Opening the index…', { source: 'local', files, paths });
+  mount(extra.example ? 'Opening the example index…' : 'Opening the index…', { source: 'local', files, paths, ...extra });
 }
 // A bundle directory holds index.json ({rype: "<dir>/", minimap2: "<file>.mmi"}) next to both
 // indexes, so one URL configures the rype index and the second pass together.
 async function mountUrl(base) {
   if (!base.endsWith('/')) base += '/';
   navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the downloaded indexes
+  store.set('rype.paused', null); // mounting (or resuming) ends a stopped download's pause
   let bundle = null;
   try { const r = await fetch(base + 'index.json'); if (r.ok) bundle = await r.json(); } catch {}
   const bundleMm = bundle?.rype && bundle.minimap2 ? new URL(bundle.minimap2, base).href : null;
   if (bundle?.rype) base = new URL(bundle.rype, base).href;
   mount(streaming() ? 'Opening the index from the server…' : 'Loading the human index…', { source: 'url', base, chunkBytes: (parseFloat(qs.get('chunkMB')) || 8) * 1024 * 1024, bundleMm, cache: !streaming() });
 }
+// Put the Index step into a known state: nothing ready, no download bar, no note; the
+// consent card only when asked for. lastMount is set by the caller first (updateRun reads it).
+function resetIndex(status, { step = 'waiting', consent = false } = {}) {
+  indexReady = false; $('consent').hidden = !consent;
+  setStep('stepIndex', step); setIdxStatus(status); setDownloading(false); idxNote(null); updateRun();
+}
 function mount(status, src) {
-  indexReady = false; setStep('stepIndex', 'busy'); updateRun(); setIdxStatus(status); setDownloading(false); idxNote(null);
+  if (browserBlocked) return;
   lastMount = { type: 'mount', workers: workerCount(), simulateFail: qs.get('simulateFail'), ...src };
+  resetIndex(status, { step: 'busy' });
   worker.postMessage(lastMount);
 }
-function unmount(status) { indexReady = false; lastMount = null; setStep('stepIndex', 'waiting'); updateRun(); setIdxStatus(status); setDownloading(false); }
-// Whether a URL index is kept in browser storage (the default once the user agrees in the
-// consent dialog) or streamed from the server on every run (slower, nothing stored).
+function unmount(status) { lastMount = null; resetIndex(status); }
+// Whether a URL index is kept in browser storage (the default once the user agrees on the
+// consent card) or streamed from the server on every run (slower, nothing stored).
 // ?cache=0 forces streaming for the harness; the choice is remembered in localStorage.
 const streaming = () => qs.has('cache') ? qs.get('cache') === '0' : store.get('rype.cache') === 'stream';
+// The consent card sits in the Index step. Until it is answered no index is mounted, so
+// RYpen stays off, but the rest of the page (and the example) can be used freely.
 let consentBase = null;
-function askConsent(base) { consentBase = base; $('consent').showModal(); }
-$('consentYes').addEventListener('click', () => { store.set('rype.cache', 'keep'); $('consent').close(); mountUrl(consentBase); });
-$('consentNo').addEventListener('click', () => { store.set('rype.cache', 'stream'); $('consent').close(); mountUrl(consentBase); });
-$('consent').addEventListener('cancel', (e) => e.preventDefault()); // Escape must not leave the page with no index and no answer
+function askConsent(base) {
+  if (browserBlocked) return;
+  consentBase = base; lastMount = null; resetIndex('Choose how RYpe should get the human index.', { consent: true });
+}
+// The human index the way the visitor chose on the consent card, or the card if they have not yet.
+function mountDefault() { if (store.get('rype.cache')) mountUrl(indexUrl); else askConsent(indexUrl); }
+$('consentYes').addEventListener('click', () => { store.set('rype.cache', 'keep'); mountUrl(consentBase); });
+$('consentNo').addEventListener('click', () => { store.set('rype.cache', 'stream'); mountUrl(consentBase); });
+// The example: a 1 Mb slice of chromosome 1 as the index and 4,000 reads (half from that
+// slice, half random), both served beside the page. Never stored, no consent needed; the
+// reads are put in the R1 picker so one click on RYpen shows a run end to end. The index
+// files are fetched whole and mounted like a local folder rather than read by byte range:
+// static hosts such as GitHub Pages gzip them on the wire, and a Range then addresses the
+// compressed bytes, which breaks the parquet reader (a full response is decoded correctly).
+const RYXDI_FILES = ['manifest.toml', 'buckets.parquet', 'inverted/shard.0.parquet']; // a one-shard index, as served beside the page and in testdata
+const EXAMPLE = { dir: 'example/chr1_slice.ryxdi/', reads: 'example/example.fq.gz' };
+// GET a URL into a File named by its last path segment (what the pickers would have produced).
+async function fetchFile(url, what) { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} fetching ${what} (${url})`); return new File([await r.blob()], String(url).split('/').pop()); }
+async function tryExample() {
+  if (running || indexDownloading || browserBlocked) return;
+  let reads, files;
+  try { [reads, ...files] = await Promise.all([EXAMPLE.reads, ...RYXDI_FILES.map((f) => EXAMPLE.dir + f)].map((rel) => fetchFile(new URL(rel, location.href), 'the example'))); }
+  catch (e) { setIdxStatus('Error: ' + e.message, true); window.__error = e.message; return; }
+  if (browserBlocked) return; // the probe can block while the example was being fetched
+  $('useLocal').checked = false; $('srcLocal').hidden = true; $('localDetails').open = false;
+  clearFiles('fq2'); setFiles('fq1', reads);
+  mountLocal(files, { example: true });
+}
+$('tryExample').addEventListener('click', tryExample);
 // The index download: a bar under the status, and the local picker is off until it ends
 // (a mount posted while the worker is mid-download would race it).
 function setDownloading(on, done = 0, total = 0) {
   indexDownloading = on; downloadPct = total ? Math.floor(100 * done / total) : 0;
   $('idxBarRow').hidden = !on; bars.idx.live(on); bars.idx.set(total ? done / total : 0); $('idxPct').textContent = `${downloadPct}%`;
-  for (const id of ['useLocal', 'idx', 'mmFiles']) $(id).disabled = on;
+  for (const id of ['useLocal', 'idx', 'mmFiles', 'tryExample']) $(id).disabled = on;
   $('localDetails').classList.toggle('off', on);
 }
 let idxNoteAction = null;
 function idxNote(text, button, action) { $('idxNote').hidden = text == null; $('idxNoteText').textContent = text || ''; $('idxNoteBtn').textContent = button || ''; $('idxNoteBtn').hidden = !button; idxNoteAction = action || null; }
 $('idxNoteBtn').addEventListener('click', () => idxNoteAction?.());
 // Stop download: replace the worker (the only way to interrupt its fetches). The committed
-// part stays in storage and the next mount resumes from it.
+// part stays in storage and the next mount resumes from it. The stop is remembered
+// (`rype.paused`), so a later visit shows this same state instead of resuming by itself.
 $('idxStop').addEventListener('click', () => {
   if (!indexDownloading || running) return;
   const pct = downloadPct, base = lastMount?.base; worker.terminate(); spawnWorker();
-  unmount(`Download stopped at ${pct}%. What is already downloaded is kept and resumes.`);
-  idxNote('', 'Resume the download', () => mountUrl(base || indexUrl));
+  store.set('rype.paused', true);
+  pausedState(`Download stopped at ${pct}%. What is already downloaded is kept and resumes.`, base || indexUrl);
 });
+function pausedState(status, base) { unmount(status); idxNote('', 'Resume the download', () => mountUrl(base)); }
 const indexUrl = new URL(qs.get('index') || DEFAULT_INDEX_URL, location.href).href; // ?index= may be relative to the page
 $('useLocal').addEventListener('click', (e) => e.stopPropagation()); // the checkbox sits in the summary; do not also toggle the details
 $('useLocal').addEventListener('change', () => {
   $('srcLocal').hidden = !$('useLocal').checked; $('localDetails').open = $('useLocal').checked;
-  if (!$('useLocal').checked) return mountUrl(indexUrl);
+  if (!$('useLocal').checked) return mountDefault();
   if ($('idx').files.length) mountLocal([...$('idx').files]); else unmount('Choose a .ryxdi folder.');
 });
 $('idx').addEventListener('change', (e) => {
@@ -371,8 +476,17 @@ $('idx').addEventListener('change', (e) => {
   if (lastMount?.source === 'local') unmount('Choose a .ryxdi folder.'); // only the mounted index is affected by clearing its picker
 });
 $('mmFiles').addEventListener('change', updatePlan);
+// What the local pickers hold, in words (the native inputs are off screen).
+function renderLocalPicks() {
+  const idx = [...$('idx').files], folder = idx[0]?.webkitRelativePath.split('/')[0];
+  $('idxName').textContent = idx.length ? `${folder ? folder + ', ' : ''}${idx.length} file${idx.length === 1 ? '' : 's'}` : 'No folder chosen';
+  const mm = [...$('mmFiles').files]; $('mmFilesName').textContent = mm.length ? mm.map((f) => f.name).join(', ') : 'No files chosen';
+}
+for (const id of ['idx', 'mmFiles']) $(id).addEventListener('change', renderLocalPicks);
+renderLocalPicks();
 // × beside each file: empty the input and notify its change listener, no reload needed.
-document.addEventListener('click', (e) => { const b = e.target.closest('button.clear'); if (!b) return; const el = $(b.dataset.clear); el.value = ''; el.dispatchEvent(new Event('change')); });
+const clearFiles = (id) => { const el = $(id); el.value = ''; el.dispatchEvent(new Event('change')); };
+document.addEventListener('click', (e) => { const b = e.target.closest('button.clear'); if (b) clearFiles(b.dataset.clear); });
 
 // Reads: the chosen files show as chips; dropping files fills R1 then R2.
 function renderPicks() {
@@ -432,16 +546,19 @@ const mmUrl = () => mmUrlOverride || (!$('useLocal').checked && lastMount?.bundl
 function mmAvailable() { return !!mmUrl() || [...$('mmFiles').files].some((f) => /\.mmi$/i.test(f.name)); }
 function updatePlan() {
   const rt = radio('rt'), el = $('plan');
+  if (browserBlocked) { el.textContent = 'RYpe cannot run in this browser.'; return; }
+  if (!lastMount && !running) { el.textContent = 'Choose an index first: download it, stream it, or try the example.'; return; }
   if (!r1() || !rt) { el.textContent = mode === 'classify' ? 'Classify: one row per read and bucket.' : 'Human reads are picked out and the rest is handed back as FASTQ.'; return; }
   const thr = `containment threshold ${threshold()}`;
   if (mode === 'classify') el.textContent = `Classify with RYpe, ${thr}.`;
   else if (rt === 'long') el.textContent = `Long reads: RYpe picks out anything at or above ${thr}.`;
+  else if (mmAvailable() && !mmFits()) el.textContent = `Short reads: RYpe only (${thr}). ` + (simd ? `This browser allows only ${(heapBytes / GIB).toFixed(1)} GB of memory per worker, too little for the minimap2 check.` : 'This browser has no wasm SIMD, which the minimap2 check needs.');
   else if (mmAvailable()) el.textContent = `Short reads: RYpe first (${thr}), then minimap2 double-checks what survives.`;
   else el.textContent = `Short reads: RYpe only (${thr}). This index has no minimap2 part, so there is no second check.`;
 }
 // Build the second-pass config: the part byte ranges come from <index>.parts.json (tools/mmi_parts.py).
 async function mmConfig() {
-  if (mode !== 'filter' || radio('rt') !== 'short' || !mmAvailable()) return null;
+  if (mode !== 'filter' || radio('rt') !== 'short' || !mmAvailable() || !mmFits()) return null;
   const url = mmUrl();
   if (url) {
     const r = await fetch(url + '.parts.json'); if (!r.ok) throw new Error(`${r.status} fetching ${url}.parts.json`);
@@ -463,7 +580,7 @@ async function mmConfig() {
 // ?mmWorkers= overrides).
 function mmWorkerCount() {
   const n = parseInt(qs.get('mmWorkers'), 10); if (n > 0) return n;
-  const gb = navigator.deviceMemory, byMemory = gb && gb < 8 ? Math.max(1, Math.floor((gb - 1) / 3)) : Infinity;
+  const gb = memoryGB(), byMemory = gb < 8 ? Math.max(1, Math.floor((gb - 1) / 3)) : Infinity;
   return Math.max(1, Math.min(workerCount(), byMemory, mmCap()));
 }
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -482,7 +599,7 @@ async function startRun() {
     return;
   }
   let mm;
-  try { await detecting; if (!radio('rt')) throw new Error('choose the read type'); mm = await mmConfig(); }
+  try { await detecting; await heapProbe; if (!radio('rt')) throw new Error('choose the read type'); mm = await mmConfig(); }
   catch (e) { setRunStatus('Error: ' + e.message, true); window.__error = e.message; return; }
   setRunning(true);
   $('downloads').innerHTML = ''; $('barRow').hidden = false; bars.run.set(0); $('pct').textContent = '0%'; $('reportCard').hidden = true;
@@ -627,7 +744,8 @@ function onWorkerMessage(e) {
     indexReady = true; indexBuckets = d.buckets; setStep('stepIndex', 'ready'); updateRun(); setDownloading(false);
     window.__mount = { cached: d.cached, source: d.source };
     const mmNote = lastMount?.bundleMm ? ', with a minimap2 check for short reads' : '';
-    if (d.cached) setIdxStatus(`Human index ready, stored in this browser${mmNote}.`);
+    if (lastMount?.example) { setIdxStatus('Example index ready: a 1 Mb slice of human chromosome 1, with 4,000 reads in R1.'); idxNote('', 'Use the full human index instead', mountDefault); }
+    else if (d.cached) setIdxStatus(`Human index ready, stored in this browser${mmNote}.`);
     else if (d.source === 'url') { setIdxStatus(`Index ready, streamed from the server on every run (slower)${mmNote}.`); idxNote('', 'Download and keep it instead', () => { store.set('rype.cache', 'keep'); mountUrl(lastMount.base); }); }
     else setIdxStatus(`Index ready: ${fmt(d.buckets)} bucket(s), ${fmtBytes(d.shardBytes)}${mmNote}.`);
     $('cacheRow').hidden = !d.cacheBytes; $('cacheBytes').textContent = fmtBytes(d.cacheBytes || 0);
@@ -667,19 +785,27 @@ function onWorkerMessage(e) {
 // a single worker gets 512 MB batches. Overrides: ?workers=N&batchMB=N.
 // navigator.deviceMemory is Chromium-only, a power of two clamped to 8, so it can
 // only shrink the defaults on machines below 8 GB; 8 GB and up all look alike and
-// get the full default. If a classifier runs out of memory, the coordinator drops
-// it and retries the batch on the remaining workers (see worker.js).
+// get the full default. Browsers that do not report it (Safari, Firefox) are treated
+// as small machines: one worker with a 512 MB batch, about 3 GB, because Safari runs
+// every worker of a tab in one process and kills the page past a few GB with nothing
+// the page can observe. If a classifier runs out of memory, the coordinator drops it
+// and retries the batch on the remaining workers (see worker.js).
+function memoryGB() { return navigator.deviceMemory || 4; } // unknown counts as small
 function workerCount() {
   const n = parseInt(qs.get('workers'), 10);
   if (n > 0) return n;
   const byCores = Math.max(1, (navigator.hardwareConcurrency || 2) - 1);
-  const gb = navigator.deviceMemory;
-  const byMemory = gb && gb < 8 ? Math.max(1, Math.floor(gb / 4)) : 4; // ~2 GB per worker, half of RAM
+  const gb = memoryGB();
+  const byMemory = gb < 8 ? Math.max(1, Math.floor(gb / 4)) : 4; // ~2 GB per worker, half of RAM
   return Math.min(4, byCores, byMemory);
 }
+// A batch needs ~6 x its size of heap, so the probe caps it: (heap - 512 MB) / 6, in 64 MB
+// steps, never below 64 MB. Browsers that do not report memory get 256 MB, not the
+// single-worker 512 MB, since their heap limit is the unknown that bit Safari.
 function batchBytes() {
-  const small = navigator.deviceMemory && navigator.deviceMemory <= 2;
-  const mb = parseFloat(qs.get('batchMB')) || (small ? 128 : workerCount() > 1 ? 256 : 512);
+  const small = memoryGB() <= 2, unknown = !navigator.deviceMemory;
+  let mb = parseFloat(qs.get('batchMB')) || (small ? 128 : unknown || workerCount() > 1 ? 256 : 512);
+  if (!qs.get('batchMB')) mb = Math.max(64, Math.min(mb, Math.floor((heapBytes / 2 ** 20 - 512) / 6 / 64) * 64));
   return Math.min(mb, 700) * 1024 * 1024;
 }
 // Dev hook: ?demo=1 loads test data from the local server through the same paths as the
@@ -688,7 +814,8 @@ function batchBytes() {
 // mmi=<testdata .mmi> without a bundle), rt=short|long (override the detection), thr=X,
 // gzout=1, mode=classify, batchMB=N, workers=N, mmWorkers=N, simulateFail=<seq>,
 // mmSimulateFail=<seq> (one minimap2 part worker fails on that batch; tests the memory fallback),
-// cache=0 (stream a URL index instead of storing it), consent=ask (show the storage dialog in demo mode).
+// cache=0 (stream a URL index instead of storing it), consent=ask (show the consent card in demo mode),
+// example=1 (the built-in example: its index and reads, no consent).
 // ?demo=manual: the harness fills the pickers itself (real disk files) and calls __start().
 window.__start = () => { const w = setInterval(() => { if (window.__error) clearInterval(w); else if (indexReady) { clearInterval(w); updateRun(); startRun(); } }, 50); };
 function demoOptions() {
@@ -697,7 +824,10 @@ function demoOptions() {
 }
 function useLocalIndex() { $('useLocal').checked = true; $('srcLocal').hidden = false; $('localDetails').open = true; }
 renderPicks();
-if (qs.get('demo') === 'manual') { // uploads via the pickers; ?index= keeps the URL index (reads still uploaded)
+checkBrowser();
+if (browserBlocked) {} // the block message is the page; nothing is mounted
+else if (qs.get('example')) { tryExample(); if (qs.get('demo')) { demoOptions(); window.__start(); } } // ?example=1: straight into the example
+else if (qs.get('demo') === 'manual') { // uploads via the pickers; ?index= keeps the URL index (reads still uploaded)
   demoOptions(); if (qs.get('index')) mountUrl(indexUrl); else { useLocalIndex(); unmount('Choose a .ryxdi folder.'); }
   $('idx').removeAttribute('webkitdirectory'); $('idx').removeAttribute('directory'); // automation cannot fill a directory picker
 } else if (qs.get('demo')) {
@@ -705,12 +835,11 @@ if (qs.get('demo') === 'manual') { // uploads via the pickers; ?index= keeps the
     const idx = qs.get('idx') || 'wol2_12', paired = !!qs.get('paired');
     demoOptions();
     const base = new URL('../testdata/', location.href).href;
-    const get = async (rel, name) => { const r = await fetch(base + rel); if (!r.ok) throw new Error(`demo fetch ${rel}: ${r.status}`); return new File([await r.blob()], name || rel.split('/').pop()); };
-    if (qs.get('src') === 'url') { const u = qs.get('bundle') ? new URL(qs.get('bundle') + '/', base).href : base + idx + '.ryxdi/'; if (qs.get('consent') === 'ask') askConsent(u); else mountUrl(u); } // bundle= may be absolute; consent=ask shows the dialog
+    const get = (rel) => fetchFile(base + rel, 'the demo');
+    if (qs.get('src') === 'url') { const u = qs.get('bundle') ? new URL(qs.get('bundle') + '/', base).href : base + idx + '.ryxdi/'; if (qs.get('consent') === 'ask') askConsent(u); else mountUrl(u); } // bundle= may be absolute; consent=ask shows the consent card
     else {
       useLocalIndex();
-      const rels = ['manifest.toml', 'buckets.parquet', 'inverted/shard.0.parquet'];
-      mountLocal(await Promise.all(rels.map((r) => get(`${idx}.ryxdi/${r}`))));
+      mountLocal(await Promise.all(RYXDI_FILES.map((r) => get(`${idx}.ryxdi/${r}`))));
     }
     if (qs.get('mm') === 'url') mmUrlOverride = base + (qs.get('mmi') || 'chm13_sr_parts.mmi');
     const gz = qs.get('gz') === 'multi' ? '.multi.fq.gz' : qs.get('gz') ? '.fq.gz' : '.fq';
@@ -720,8 +849,8 @@ if (qs.get('demo') === 'manual') { // uploads via the pickers; ?index= keeps the
     if (qs.get('rt')) { await detecting; document.querySelector(`input[name=rt][value=${qs.get('rt')}]`).click(); }
     window.__start();
   })();
-} else if (store.get('rype.cache')) mountUrl(indexUrl);
-else askConsent(indexUrl); // first visit: nothing is downloaded until the user says so
+} else if (store.get('rype.cache') && store.get('rype.paused')) pausedState('Download stopped last time. What is already downloaded is kept.', indexUrl);
+else mountDefault(); // first visit: the consent card, so nothing is downloaded until the user says so
 </script>
 </body>
 </html>

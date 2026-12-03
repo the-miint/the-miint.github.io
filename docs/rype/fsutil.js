@@ -47,14 +47,8 @@ function remoteSource(url, size, chunk = 8 << 20, offset = 0) {
     return buf;
   }, chunk, 4, offset);
 }
-// HEAD a URL and return its size, insisting on byte-range support.
-async function remoteSize(url) {
-  const head = await fetch(url, { method: 'HEAD' });
-  const size = parseInt(head.headers.get('Content-Length') || '', 10);
-  if (!head.ok || !(size > 0)) throw new Error(`cannot size ${url} (server must expose Content-Length)`);
-  if (head.headers.get('Accept-Ranges') !== 'bytes') throw new Error(`${url}: server does not advertise byte ranges`);
-  return size;
-}
+// HEAD a URL and return its size (remoteInfo does the checking).
+async function remoteSize(url) { return (await remoteInfo(url)).size; }
 function patchWorkerfsRead(M) {
   if (M.WORKERFS.__patched) return;
   M.WORKERFS.__patched = true;
@@ -94,6 +88,7 @@ async function remoteInfo(url) {
   const size = parseInt(head.headers.get('Content-Length') || '', 10);
   if (!head.ok || !(size > 0)) throw new Error(`cannot size ${url} (server must expose Content-Length)`);
   if (head.headers.get('Accept-Ranges') !== 'bytes') throw new Error(`${url}: server does not advertise byte ranges`);
+  if ((head.headers.get('Content-Encoding') || 'identity') !== 'identity') throw new Error(`${url}: the server compresses this file on the wire (Content-Encoding), so byte ranges would address the compressed bytes; serve it uncompressed`);
   return { size, tag: head.headers.get('ETag') || head.headers.get('Last-Modified') || '' };
 }
 // Return the cached File for url, downloading (or resuming) it first if needed.
